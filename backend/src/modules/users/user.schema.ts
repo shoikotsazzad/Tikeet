@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, Schema as MongooseSchema, Types } from 'mongoose';
 
 export enum UserRole {
   CUSTOMER = 'customer',
@@ -28,10 +28,10 @@ export class User {
   @Prop({ type: String, enum: UserRole, default: UserRole.CUSTOMER })
   role: UserRole;
 
-  @Prop({ type: Types.ObjectId, ref: 'Organization' })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Organization' })
   organization?: Types.ObjectId;
 
-  @Prop({ type: [Types.ObjectId], ref: 'Event', default: [] })
+  @Prop({ type: [MongooseSchema.Types.ObjectId], ref: 'Event', default: [] })
   assignedEvents: Types.ObjectId[];
 
   @Prop({ default: true })

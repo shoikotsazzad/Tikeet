@@ -1,14 +1,21 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { apiFetch, ApiError, resolveImageUrl } from "@/lib/api";
-import type { EventSummary } from "@/lib/types";
+import type { Category, EventSummary } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface TicketTypeRow {
   _id?: string;
@@ -55,6 +62,11 @@ export function EventForm({
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  useEffect(() => {
+    apiFetch("/categories").then(setCategories);
+  }, []);
 
   function updateTicketType(
     index: number,
@@ -138,13 +150,18 @@ export function EventForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="category">Category</Label>
-          <Input
-            id="category"
-            required
-            placeholder="e.g. Concert, Sports, Workshop"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          />
+          <Select value={category} onValueChange={(v) => setCategory(v ?? "")}>
+            <SelectTrigger id="category" className="w-full">
+              <SelectValue placeholder="Select a category" />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map((c) => (
+                <SelectItem key={c._id} value={c.name}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

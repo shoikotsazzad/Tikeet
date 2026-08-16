@@ -15,6 +15,9 @@ import { CouponsModule } from './modules/coupons/coupons.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { ContactModule } from './modules/contact/contact.module';
 import { FaqModule } from './modules/faq/faq.module';
+import { CategoriesModule } from './modules/categories/categories.module';
+import { SettingsModule } from './modules/settings/settings.module';
+import { PayoutsModule } from './modules/payouts/payouts.module';
 
 const mongooseLogger = new Logger('Mongoose');
 
@@ -42,6 +45,9 @@ const mongooseLogger = new Logger('Mongoose');
     AdminModule,
     ContactModule,
     FaqModule,
+    CategoriesModule,
+    SettingsModule,
+    PayoutsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

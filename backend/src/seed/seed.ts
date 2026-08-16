@@ -26,6 +26,14 @@ import {
 } from '../modules/contact/contact-message.schema';
 import { Faq, FaqDocument } from '../modules/faq/faq.schema';
 import { CreateEventDto } from '../modules/events/dto/create-event.dto';
+import {
+  Category,
+  CategoryDocument,
+} from '../modules/categories/category.schema';
+import { Settings, SettingsDocument } from '../modules/settings/settings.schema';
+import { Payout, PayoutDocument } from '../modules/payouts/payout.schema';
+import { SettingsService } from '../modules/settings/settings.service';
+import { PayoutsService } from '../modules/payouts/payouts.service';
 
 const SEED_PASSWORD = 'Tikeet@12345';
 
@@ -81,12 +89,23 @@ async function bootstrap() {
     getModelToken(ContactMessage.name),
   );
   const faqModel = app.get<Model<FaqDocument>>(getModelToken(Faq.name));
+  const categoryModel = app.get<Model<CategoryDocument>>(
+    getModelToken(Category.name),
+  );
+  const settingsModel = app.get<Model<SettingsDocument>>(
+    getModelToken(Settings.name),
+  );
+  const payoutModel = app.get<Model<PayoutDocument>>(
+    getModelToken(Payout.name),
+  );
 
   const usersService = app.get(UsersService);
   const organizationsService = app.get(OrganizationsService);
   const eventsService = app.get(EventsService);
   const ordersService = app.get(OrdersService);
   const checkinsService = app.get(CheckinsService);
+  const settingsService = app.get(SettingsService);
+  const payoutsService = app.get(PayoutsService);
 
   console.log('Wiping existing collections...');
   await Promise.all([
@@ -100,6 +119,9 @@ async function bootstrap() {
     auditLogModel.deleteMany({}),
     contactModel.deleteMany({}),
     faqModel.deleteMany({}),
+    categoryModel.deleteMany({}),
+    settingsModel.deleteMany({}),
+    payoutModel.deleteMany({}),
   ]);
 
   // --- Admin & Moderator ---
@@ -211,6 +233,28 @@ async function bootstrap() {
     organizations[seed.key] = org;
     organizerIndex++;
   }
+
+  // --- Categories ---
+  console.log('Creating categories...');
+  const categoryNames = [
+    'Sports',
+    'Concert',
+    'Music',
+    'Workshop',
+    'Film',
+    'Gaming',
+    'Lifestyle',
+    'School Fest',
+    'Talk',
+    'Tech',
+    'Quiz',
+    'Festival',
+  ];
+  await categoryModel.insertMany(categoryNames.map((name) => ({ name })));
+
+  // --- Settings ---
+  console.log('Creating default settings...');
+  await settingsService.get();
 
   // --- Events ---
   console.log('Creating events...');
@@ -720,6 +764,18 @@ async function bootstrap() {
   }
   await auditLogModel.insertMany(auditEntries);
 
+  // --- Payouts ---
+  // 'rishka' has verified revenue from order2 (VIP, ৳3500) and order6
+  // (General, ৳1200) — record a partial payout so the Payout History page
+  // has real "already paid" data to show against the computed balance.
+  console.log('Creating a sample payout...');
+  await payoutsService.createPayout(
+    organizations['rishka']._id.toString(),
+    2000,
+    'Partial payout for October verified sales',
+    admin._id.toString(),
+  );
+
   // --- FAQs ---
   console.log('Creating FAQs...');
   const faqs = [
@@ -783,6 +839,8 @@ async function bootstrap() {
   console.log(`Events seeded: ${eventSeeds.length}`);
   console.log('Orders seeded: 10 (4 checked-in, 3 verified, 2 pending, 1 rejected)');
   console.log('FAQs seeded: 8');
+  console.log(`Categories seeded: ${categoryNames.length}`);
+  console.log('Sample payout seeded for Rishka Connects (organizer2)');
 
   await app.close();
 }

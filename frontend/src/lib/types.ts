@@ -17,6 +17,7 @@ export function dashboardPathForRole(role: UserRole): string {
     case "staff":
       return "/staff";
     case "moderator":
+      return "/moderator";
     case "admin":
       return "/admin";
     default:
@@ -41,7 +42,7 @@ export interface Organization {
   _id: string;
   name: string;
   description?: string;
-  status: "pending_verification" | "verified" | "rejected";
+  status: "pending_verification" | "verified" | "rejected" | "suspended";
   ownerUser: { _id: string; name: string; email: string };
   nidNumber: string;
   tradeLicenseNumber?: string;
@@ -52,6 +53,52 @@ export interface Organization {
   websiteOrFacebook?: string;
   verificationDocuments: string[];
   rejectionReason?: string;
+}
+
+export interface Category {
+  _id: string;
+  name: string;
+  description?: string;
+}
+
+export interface OrganizationStats {
+  totalRevenue: number;
+  ticketsSold: number;
+  orderCount: number;
+  revenueByDay: { date: string; revenue: number }[];
+}
+
+export interface Payout {
+  _id: string;
+  organization: string | { _id: string; name: string; status: string };
+  amount: number;
+  note?: string;
+  paidBy: { _id: string; name: string };
+  createdAt: string;
+}
+
+export interface PayoutBalance {
+  totalRevenue: number;
+  commissionRatePercent: number;
+  commission: number;
+  netEarned: number;
+  alreadyPaid: number;
+  outstandingBalance: number;
+}
+
+export interface OrganizationPayoutBalance extends PayoutBalance {
+  organization: { _id: string; name: string; status: string };
+}
+
+export interface EmailTemplate {
+  key: string;
+  subject: string;
+  body: string;
+}
+
+export interface Settings {
+  commissionRatePercent: number;
+  emailTemplates: EmailTemplate[];
 }
 
 export interface EventSummary {

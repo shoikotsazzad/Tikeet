@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
 import { OrganizationsService } from './organizations.service';
+import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { AdminService } from '../admin/admin.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -25,6 +26,38 @@ export class OrganizationsController {
   @Get('pending')
   findPending() {
     return this.organizationsService.findPending();
+  }
+
+  @Get('mine')
+  @Roles(UserRole.ORGANIZER)
+  findMine(@CurrentUser() user: AuthenticatedUser) {
+    return this.organizationsService.findById(user.organizationId!);
+  }
+
+  @Patch('mine')
+  @Roles(UserRole.ORGANIZER)
+  updateMine(
+    @Body() dto: UpdateOrganizationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.organizationsService.updateOwn(user.organizationId!, dto);
+  }
+
+  @Patch(':id/suspend')
+  @Roles(UserRole.ADMIN)
+  async suspend(
+    @Param('id') id: string,
+    @Body('suspended') suspended: boolean,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const org = await this.organizationsService.setSuspended(id, suspended);
+    await this.adminService.logAction(
+      user.userId,
+      suspended ? 'organization_suspended' : 'organization_reactivated',
+      'Organization',
+      id,
+    );
+    return org;
   }
 
   @Patch(':id/review')

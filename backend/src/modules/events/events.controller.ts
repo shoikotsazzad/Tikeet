@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -81,6 +82,26 @@ export class EventsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.eventsService.update(id, user.organizationId!, dto);
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ORGANIZER, UserRole.ADMIN)
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const result = await this.eventsService.remove(id, {
+      role: user.role,
+      organizationId: user.organizationId,
+    });
+    await this.adminService.logAction(
+      user.userId,
+      'event_deleted',
+      'Event',
+      id,
+    );
+    return result;
   }
 
   @Patch(':id/review')

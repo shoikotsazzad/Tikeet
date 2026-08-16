@@ -38,6 +38,12 @@ export class OrdersController {
     return this.ordersService.findByOrganizationId(user.organizationId!);
   }
 
+  @Get('organization/stats')
+  @Roles(UserRole.ORGANIZER)
+  getOrganizationStats(@CurrentUser() user: AuthenticatedUser) {
+    return this.ordersService.getOrganizationStats(user.organizationId!);
+  }
+
   @Patch(':id/verify')
   @Roles(UserRole.ORGANIZER, UserRole.ADMIN)
   async verify(

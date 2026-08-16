@@ -7,6 +7,7 @@ import {
   OrganizationStatus,
   OrganizationType,
 } from './organization.schema';
+import { UpdateOrganizationDto } from './dto/update-organization.dto';
 
 interface CreateOrganizationInput {
   name: string;
@@ -75,5 +76,36 @@ export class OrganizationsService {
     );
     if (!org) throw new NotFoundException('Organization not found');
     return org;
+  }
+
+  async setSuspended(id: string, suspended: boolean) {
+    const org = await this.orgModel.findByIdAndUpdate(
+      id,
+      {
+        status: suspended
+          ? OrganizationStatus.SUSPENDED
+          : OrganizationStatus.VERIFIED,
+      },
+      { new: true },
+    );
+    if (!org) throw new NotFoundException('Organization not found');
+    return org;
+  }
+
+  async updateOwn(organizationId: string, dto: UpdateOrganizationDto) {
+    const org = await this.orgModel.findById(organizationId);
+    if (!org) throw new NotFoundException('Organization not found');
+
+    // See the identical fix/comment in events.service.ts#update — a
+    // class-validator DTO instance carries every declared-but-unsent
+    // optional field as an own `undefined` property, and a bare
+    // Object.assign would wipe untouched required fields on save.
+    const definedUpdates = JSON.parse(JSON.stringify(dto));
+    Object.assign(org, definedUpdates);
+    if (org.status === OrganizationStatus.VERIFIED) {
+      org.status = OrganizationStatus.PENDING;
+      org.rejectionReason = undefined;
+    }
+    return org.save();
   }
 }

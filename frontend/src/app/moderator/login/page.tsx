@@ -5,7 +5,7 @@ export default function ModeratorLoginPage() {
     <RoleLoginForm
       expectedRole="moderator"
       roleLabel="Moderator"
-      successRedirect="/admin"
+      successRedirect="/moderator"
     />
   );
 }

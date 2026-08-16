@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, Schema as MongooseSchema, Types } from 'mongoose';
 
 export enum CheckinResult {
   SUCCESS = 'success',
@@ -11,7 +11,7 @@ export type CheckInDocument = CheckIn & Document;
 
 @Schema({ timestamps: true })
 export class CheckIn {
-  @Prop({ type: Types.ObjectId, ref: 'Event', required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Event', required: true })
   event: Types.ObjectId;
 
   @Prop({ required: true })
@@ -20,7 +20,7 @@ export class CheckIn {
   @Prop({ type: String, enum: CheckinResult, required: true })
   result: CheckinResult;
 
-  @Prop({ type: Types.ObjectId, ref: 'User' })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User' })
   scannedBy?: Types.ObjectId;
 }
 

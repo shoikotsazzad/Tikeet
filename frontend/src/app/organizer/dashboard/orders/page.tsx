@@ -6,6 +6,7 @@ import type { OrderSummary } from "@/lib/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface OrganizerOrder extends OrderSummary {
   customer: { _id: string; name: string; email: string };
@@ -40,15 +41,21 @@ export default function OrganizerOrdersPage() {
     }
   }
 
-  if (orders === null) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
-  }
-
-  const pending = orders.filter((o) => o.status === "pending_payment");
-  const resolved = orders.filter((o) => o.status !== "pending_payment");
+  const pending = orders?.filter((o) => o.status === "pending_payment") ?? [];
+  const resolved = orders?.filter((o) => o.status !== "pending_payment") ?? [];
 
   return (
-    <div className="flex flex-col gap-10">
+    <div>
+      <h1 className="font-heading text-2xl font-semibold tracking-tight">
+        Orders
+      </h1>
+      {orders === null ? (
+        <div className="mt-6 flex flex-col gap-3">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
+        </div>
+      ) : (
+        <div className="mt-6 flex flex-col gap-10">
       <div>
         <h2 className="text-lg font-semibold">Pending Verification</h2>
         {pending.length === 0 ? (
@@ -122,6 +129,8 @@ export default function OrganizerOrdersPage() {
           </div>
         )}
       </div>
+        </div>
+      )}
     </div>
   );
 }

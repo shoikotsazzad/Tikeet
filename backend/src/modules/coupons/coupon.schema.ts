@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, Schema as MongooseSchema, Types } from 'mongoose';
 
 export enum DiscountType {
   PERCENTAGE = 'percentage',
@@ -19,10 +19,10 @@ export class Coupon {
   @Prop({ required: true })
   discountValue: number;
 
-  @Prop({ type: Types.ObjectId, ref: 'Organization', required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Organization', required: true })
   organization: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Event' })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Event' })
   event?: Types.ObjectId;
 
   @Prop({ default: 0 })

@@ -67,6 +67,44 @@ export class OrdersService {
       .populate('event', 'title');
   }
 
+  async getOrganizationStats(organizationId: string) {
+    const events = await this.eventModel
+      .find({ organization: organizationId })
+      .select('_id');
+    const eventIds = events.map((e) => e._id);
+
+    const [totals, byDay] = await Promise.all([
+      this.orderModel.aggregate([
+        { $match: { event: { $in: eventIds }, status: OrderStatus.VERIFIED } },
+        {
+          $group: {
+            _id: null,
+            totalRevenue: { $sum: '$totalPrice' },
+            ticketsSold: { $sum: '$quantity' },
+            orderCount: { $sum: 1 },
+          },
+        },
+      ]),
+      this.orderModel.aggregate([
+        { $match: { event: { $in: eventIds }, status: OrderStatus.VERIFIED } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+            revenue: { $sum: '$totalPrice' },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
+    ]);
+
+    return {
+      totalRevenue: totals[0]?.totalRevenue ?? 0,
+      ticketsSold: totals[0]?.ticketsSold ?? 0,
+      orderCount: totals[0]?.orderCount ?? 0,
+      revenueByDay: byDay.map((d) => ({ date: d._id, revenue: d.revenue })),
+    };
+  }
+
   async findById(id: string) {
     const order = await this.orderModel.findById(id);
     if (!order) throw new NotFoundException('Order not found');

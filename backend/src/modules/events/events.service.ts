@@ -1,9 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Event, EventDocument, EventStatus } from './event.schema';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
+import { UserRole } from '../users/user.schema';
 
 function slugify(title: string) {
   return title
@@ -76,8 +81,44 @@ export class EventsService {
       organization: organizationId,
     });
     if (!event) throw new NotFoundException('Event not found');
-    Object.assign(event, dto);
+
+    const wasApproved = event.status === EventStatus.APPROVED;
+    // `dto` is a class-validator/class-transformer instance where every
+    // declared-but-unsent optional field is still an own property set to
+    // `undefined` (TS class-field semantics) — a plain Object.assign would
+    // copy those and wipe out untouched fields on the document, so only
+    // the keys actually present in the request are applied.
+    const definedUpdates = JSON.parse(JSON.stringify(dto));
+    Object.assign(event, definedUpdates);
+    if (wasApproved) {
+      event.status = EventStatus.PENDING;
+      event.rejectionReason = undefined;
+    }
     return event.save();
+  }
+
+  async remove(
+    id: string,
+    requester: { role: UserRole; organizationId?: string },
+  ) {
+    if (requester.role === UserRole.ADMIN) {
+      const event = await this.eventModel.findByIdAndDelete(id);
+      if (!event) throw new NotFoundException('Event not found');
+      return { success: true };
+    }
+
+    const event = await this.eventModel.findOne({
+      _id: id,
+      organization: requester.organizationId,
+    });
+    if (!event) throw new NotFoundException('Event not found');
+    if (event.status === EventStatus.APPROVED) {
+      throw new ForbiddenException(
+        'Live events can only be removed by an admin',
+      );
+    }
+    await event.deleteOne();
+    return { success: true };
   }
 
   async setBanner(id: string, organizationId: string, bannerPath: string) {

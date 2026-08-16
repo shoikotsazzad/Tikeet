@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
+import { CreateModeratorDto } from './dto/create-moderator.dto';
 import { AdminService } from '../admin/admin.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -38,6 +39,29 @@ export class UsersController {
     return this.usersService.createStaffForOrganization({
       ...dto,
       organization: user.organizationId!,
+    });
+  }
+
+  @Get('moderators')
+  @Roles(UserRole.ADMIN)
+  findModerators() {
+    return this.usersService.findByRole(UserRole.MODERATOR);
+  }
+
+  @Post('moderator')
+  @Roles(UserRole.ADMIN)
+  createModerator(
+    @Body() dto: CreateModeratorDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.usersService.createModerator(dto).then(async (created) => {
+      await this.adminService.logAction(
+        user.userId,
+        'moderator_created',
+        'User',
+        created._id.toString(),
+      );
+      return created;
     });
   }
 

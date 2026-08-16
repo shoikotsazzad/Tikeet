@@ -125,4 +125,25 @@ export class UsersService {
     if (!sanitized) throw new NotFoundException('User not found');
     return sanitized;
   }
+
+  async createModerator(data: {
+    email: string;
+    password: string;
+    name: string;
+  }) {
+    const email = data.email.toLowerCase();
+    const existing = await this.userModel.findOne({ email });
+    if (existing) throw new ConflictException('Email already registered');
+
+    const passwordHash = await bcrypt.hash(data.password, 10);
+    const created = await this.userModel.create({
+      email,
+      passwordHash,
+      name: data.name,
+      role: UserRole.MODERATOR,
+    });
+    const sanitized = await this.userModel.findById(created._id);
+    if (!sanitized) throw new NotFoundException('User not found');
+    return sanitized;
+  }
 }

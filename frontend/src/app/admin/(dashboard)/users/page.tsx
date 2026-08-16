@@ -1,10 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import type { UserRole } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  SortableTableHead,
+  type SortDirection,
+} from "@/components/ui/table";
 
 interface UserRow {
   _id: string;
@@ -16,9 +29,15 @@ interface UserRow {
 
 const ROLES: UserRole[] = ["customer", "organizer", "staff", "moderator", "admin"];
 
+type SortKey = "name" | "role";
+
 export default function AdminUsersPage() {
+  const { toast } = useToast();
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [sortDir, setSortDir] = useState<SortDirection>("asc");
 
   async function load() {
     setUsers(await apiFetch("/users"));
@@ -28,6 +47,31 @@ export default function AdminUsersPage() {
     load();
   }, []);
 
+  function toggleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  }
+
+  const visibleUsers = useMemo(() => {
+    if (!users) return [];
+    const filtered = search.trim()
+      ? users.filter(
+          (u) =>
+            u.name.toLowerCase().includes(search.toLowerCase()) ||
+            u.email.toLowerCase().includes(search.toLowerCase()),
+        )
+      : users;
+    const sorted = [...filtered].sort((a, b) => {
+      const cmp = a[sortKey].localeCompare(b[sortKey]);
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+    return sorted;
+  }, [users, search, sortKey, sortDir]);
+
   async function toggleActive(user: UserRow) {
     setBusyId(user._id);
     try {
@@ -35,7 +79,13 @@ export default function AdminUsersPage() {
         method: "PATCH",
         body: JSON.stringify({ isActive: !user.isActive }),
       });
+      toast({
+        title: user.isActive ? "User suspended" : "User reactivated",
+        description: user.name,
+      });
       await load();
+    } catch {
+      toast({ title: "Something went wrong", variant: "error" });
     } finally {
       setBusyId(null);
     }
@@ -48,36 +98,59 @@ export default function AdminUsersPage() {
         method: "PATCH",
         body: JSON.stringify({ role }),
       });
+      toast({
+        title: "Role updated",
+        description: `${user.name} → ${role}`,
+        variant: "success",
+      });
       await load();
+    } catch {
+      toast({ title: "Something went wrong", variant: "error" });
     } finally {
       setBusyId(null);
     }
   }
 
   if (users === null) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
+    return <Skeleton className="h-64 w-full" />;
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted text-left text-muted-foreground">
-          <tr>
-            <th className="px-4 py-2 font-medium">Name</th>
-            <th className="px-4 py-2 font-medium">Email</th>
-            <th className="px-4 py-2 font-medium">Role</th>
-            <th className="px-4 py-2 font-medium">Status</th>
-            <th className="px-4 py-2 font-medium">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((user) => (
-            <tr key={user._id} className="border-t border-border">
-              <td className="px-4 py-2">{user.name}</td>
-              <td className="px-4 py-2 text-muted-foreground">
+    <div>
+      <Input
+        placeholder="Search by name or email…"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="mb-4 max-w-sm"
+      />
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <SortableTableHead
+              direction={sortKey === "name" ? sortDir : null}
+              onClick={() => toggleSort("name")}
+            >
+              Name
+            </SortableTableHead>
+            <TableHead>Email</TableHead>
+            <SortableTableHead
+              direction={sortKey === "role" ? sortDir : null}
+              onClick={() => toggleSort("role")}
+            >
+              Role
+            </SortableTableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {visibleUsers.map((user) => (
+            <TableRow key={user._id}>
+              <TableCell>{user.name}</TableCell>
+              <TableCell className="text-muted-foreground">
                 {user.email}
-              </td>
-              <td className="px-4 py-2">
+              </TableCell>
+              <TableCell>
                 <select
                   className="rounded-md border border-input bg-transparent px-2 py-1 text-sm"
                   value={user.role}
@@ -92,8 +165,8 @@ export default function AdminUsersPage() {
                     </option>
                   ))}
                 </select>
-              </td>
-              <td className="px-4 py-2">
+              </TableCell>
+              <TableCell>
                 <Badge
                   className={
                     user.isActive
@@ -103,8 +176,8 @@ export default function AdminUsersPage() {
                 >
                   {user.isActive ? "Active" : "Suspended"}
                 </Badge>
-              </td>
-              <td className="px-4 py-2">
+              </TableCell>
+              <TableCell>
                 <Button
                   size="sm"
                   variant="outline"
@@ -114,11 +187,11 @@ export default function AdminUsersPage() {
                 >
                   {user.isActive ? "Suspend" : "Reactivate"}
                 </Button>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

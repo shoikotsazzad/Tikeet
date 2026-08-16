@@ -28,6 +28,7 @@ export function QrScanner({
     const scanner = new Html5Qrcode(SCANNER_ELEMENT_ID);
     let processing = false;
     let stopped = false;
+    let started = false;
 
     scanner
       .start(
@@ -55,11 +56,29 @@ export function QrScanner({
           // per-frame decode errors are normal while no QR is in view
         },
       )
+      .then(() => {
+        // cleanup may have already fired while start() was still pending
+        if (stopped) {
+          scanner.stop().catch(() => {});
+          return;
+        }
+        started = true;
+      })
       .catch((err) => setCameraError(String(err)));
 
     return () => {
       stopped = true;
-      scanner.stop().catch(() => {});
+      // Html5Qrcode.stop() throws synchronously (not a rejected promise)
+      // when called before start() has actually resolved, so a bare
+      // `.catch()` can't protect against it — guard with the `started`
+      // flag and a try/catch instead.
+      if (started) {
+        try {
+          scanner.stop().catch(() => {});
+        } catch {
+          // already stopped/never started — nothing to clean up
+        }
+      }
     };
   }, [eventId]);
 

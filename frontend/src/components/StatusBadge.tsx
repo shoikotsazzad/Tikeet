@@ -24,6 +24,8 @@ const STYLES: Record<string, string> = {
     "bg-red-100 text-red-800 hover:bg-red-100 dark:bg-red-900/40 dark:text-red-300",
   success:
     "bg-emerald-100 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-900/40 dark:text-emerald-300",
+  suspended:
+    "bg-neutral-200 text-neutral-800 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300",
 };
 
 const LABELS: Record<string, string> = {
@@ -39,6 +41,7 @@ const LABELS: Record<string, string> = {
   duplicate: "Duplicate",
   invalid: "Invalid",
   success: "Success",
+  suspended: "Suspended",
 };
 
 export function StatusBadge({ status }: { status: string }) {

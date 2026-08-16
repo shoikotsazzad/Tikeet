@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { QrScanner, type ScanResult } from "./qr-scanner";
 
 interface AssignedEvent {
@@ -94,7 +95,7 @@ export function StaffScannerView({
 
   if (assignedEvents.length === 0) {
     return (
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="flex flex-col items-center py-16 text-center">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">
           No events assigned
         </h1>
@@ -102,17 +103,13 @@ export function StaffScannerView({
           Ask your organizer to assign you to an event before you can scan
           tickets.
         </p>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-10 sm:px-10">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">
-        Staff Scanner
-      </h1>
-
-      <div className="mt-4 flex flex-col gap-1.5">
+    <div className="mx-auto w-full max-w-2xl">
+      <div className="flex flex-col gap-1.5">
         <Label htmlFor="event">Scanning for</Label>
         <Select value={eventId} onValueChange={(v) => setEventId(v ?? "")}>
           <SelectTrigger id="event" className="w-full">
@@ -187,12 +184,12 @@ export function StaffScannerView({
         </CardContent>
       </Card>
 
-      <div className="mt-8">
+      <div id="history" className="mt-8 scroll-mt-24">
         <h2 className="font-heading text-lg font-semibold">
           Check-in History
         </h2>
         {history === null ? (
-          <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
+          <Skeleton className="mt-3 h-24 w-full" />
         ) : history.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">
             No scans yet for this event.
@@ -224,6 +221,6 @@ export function StaffScannerView({
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

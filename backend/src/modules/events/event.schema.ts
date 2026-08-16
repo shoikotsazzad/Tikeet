@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, Schema as MongooseSchema, Types } from 'mongoose';
 
 export enum EventStatus {
   PENDING = 'pending',
@@ -60,7 +60,7 @@ export class Event {
   @Prop()
   endDate?: Date;
 
-  @Prop({ type: Types.ObjectId, ref: 'Organization', required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Organization', required: true })
   organization: Types.ObjectId;
 
   @Prop({ type: String, enum: EventStatus, default: EventStatus.PENDING })
