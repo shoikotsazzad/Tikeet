@@ -42,15 +42,3 @@ Online event ticketing & event management platform (Next.js frontend + NestJS ba
    ```
 
 Open [http://localhost:3000](http://localhost:3000).
-
-## Login accounts (after seeding)
-
-All seeded accounts share the password `Tikeet@12345`:
-
-| Role | Email |
-|---|---|
-| Admin | admin@tikeet.com |
-| Moderator | moderator@tikeet.com |
-| Organizer | organizer1@tikeet.com (also organizer2, organizer3, …) |
-| Staff | staff1@tikeet.com (also staff2, staff3, staff4) |
-| Customer | customer1@tikeet.com (also customer2, …) |
